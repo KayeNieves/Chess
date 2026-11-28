@@ -1,42 +1,73 @@
 # ♟ Chess Game
 
-## About the Game
-This is a simple Chess Game where two players compete against each other on an 8×8 chessboard. The objective is to checkmate your opponent's king while protecting your own pieces.
+# JavaScript Chess Game
 
-## Gameplay Instructions
+A two-player chess game with a professional-style chess clock, built with HTML, CSS, and JavaScript. Players take turns on the same screen.
 
-1. The game is played by two players: White and Black.
-2. White always makes the first move.
-3. Players take turns moving one piece at a time.
-4. Each chess piece follows its own movement rules.
-5. Capture your opponent's pieces by moving onto their occupied squares.
-6. Protect your king from being captured.
-7. The game ends when a player's king is checkmated or when the game results in a draw.
+## Features
 
-## Chess Pieces and Their Movements
+- Standard 8x8 board with all pieces in their starting positions
+- Click a piece to see its legal moves
+- Every piece moves by the chess rules, including captures
+- Pawns promote to a queen when they reach the last row
+- Check, checkmate, and stalemate detection
+- Chess clock with Bullet, Blitz, Rapid, and Classical time controls
+- Custom time control (minutes and increment)
+- Win on time, resign, and draw by agreement
 
-- **King (♔):** Moves one square in any direction.
-- **Queen (♕):** Moves any number of squares horizontally, vertically, or diagonally.
-- **Rook (♖):** Moves horizontally or vertically.
-- **Bishop (♗):** Moves diagonally.
-- **Knight (♘):** Moves in an L-shape.
-- **Pawn (♙):** Moves forward one square and captures diagonally.
+## Time Controls
 
-## Special Moves
+Time controls follow the [Chess.com Time Controls guide](https://www.chess.com/terms/chess-time-controls). A time control written `X | Y` means X minutes per player plus Y seconds added after every move (increment).
 
-- **Castling:** A special move involving the king and rook.
-- **En Passant:** A special pawn capture.
-- **Pawn Promotion:** A pawn reaching the opposite end of the board can be promoted, usually to a queen.
+| Category | Time per player | Presets |
+|----------|-----------------|---------|
+| Bullet | under 3 minutes | 30 sec, 1 \| 0, 2 \| 1 |
+| Blitz | 3 to 10 minutes | 3 \| 0, 3 \| 2, 5 \| 0, 5 \| 5 |
+| Rapid | over 10 minutes | 15 \| 10, 30 \| 0, 60 \| 0 |
+| Classical | multiple stages or delay | FIDE World Championship, 40/2 SD/1, G/60 d5 |
 
-## Game Rules
+- **Increment:** extra seconds are added to a player's clock after each move they make.
+- **Delay (G/60 d5):** after the opponent moves, the clock waits 5 seconds before it starts counting down. Unused delay is not saved.
+- **FIDE World Championship:** 120 minutes for the first 40 moves, 60 more minutes added after move 40, then 15 more minutes added after move 60, with a 30-second increment from move 61.
+- **40/2, SD/1:** 120 minutes for the first 40 moves, then 60 more minutes added for the rest of the game.
+- **Custom:** enter 0.5 to 180 minutes and 0 to 180 seconds of increment. The category is picked from the minutes.
 
-- A player cannot make a move that leaves their own king in check.
-- Check means the king is under attack.
-- Checkmate means the king is under attack with no legal way to escape.
-- Stalemate occurs when a player has no legal moves but is not in check.
+## How the Clock Works
 
-## Objective
+1. Pick a time control, then press **Start Game**. White's clock starts right away.
+2. Only the clock of the player to move runs. It switches after every move.
+3. The active player's bar is highlighted. Under 10 seconds the clock shows tenths of a second.
+4. If a clock reaches zero, that player loses on time. It is a draw if the other player does not have enough pieces to checkmate.
+5. The clock stops at checkmate, stalemate, resignation, or an agreed draw.
 
-The main objective is to checkmate your opponent's king and win the game. Plan your moves carefully, protect your pieces, and outsmart your opponent!
+## Installation
 
-**Good luck and enjoy the game! ♟**
+1. Clone the repository:
+   ```
+   git clone https://github.com/your-username/javascript-chess-game.git
+   ```
+2. Open the folder:
+   ```
+   cd javascript-chess-game
+   ```
+3. Open `index.html` in your browser.
+
+## Project Structure
+
+```
+javascript-chess-game/
+├── index.html
+├── style.css
+├── script.js
+└── README.md
+```
+
+## Planned Improvements
+
+- Castling
+- En passant
+- Choose the promotion piece
+- Draw by repetition and the fifty-move rule
+- Move history and undo
+- Show captured pieces
+- Play against the computer

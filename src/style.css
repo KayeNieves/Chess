@@ -18,18 +18,33 @@ h1 {
 }
 
 .controls {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .controls label {
   margin-right: 8px;
 }
 
-select {
+select,
+input {
   padding: 6px;
   border: 1px solid #000000;
   background-color: #ffffff;
   color: #000000;
+  font-size: 14px;
+}
+
+.custom-box {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.custom-box input {
+  width: 64px;
+}
+
+.control-info {
+  margin: 0 0 8px;
   font-size: 14px;
 }
 
@@ -66,9 +81,20 @@ select {
   color: #ffffff;
 }
 
+.player-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
 .player-name {
   font-size: 18px;
   font-weight: bold;
+}
+
+.player-info {
+  font-size: 12px;
 }
 
 .clock {
@@ -144,17 +170,31 @@ select {
   background-color: #555555;
 }
 
-button {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 20px;
-  padding: 10px 20px;
+}
+
+button {
+  padding: 10px 16px;
   border: 1px solid #000000;
   background-color: #000000;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
 }
 
 button:hover {
   background-color: #ffffff;
   color: #000000;
+}
+
+button:disabled {
+  background-color: #cccccc;
+  border-color: #cccccc;
+  color: #666666;
+  cursor: not-allowed;
 }
