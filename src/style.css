@@ -1,3 +1,7 @@
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: Arial, sans-serif;
   background-color: #ffffff;
@@ -18,16 +22,31 @@ h1 {
 }
 
 .controls {
-  margin-bottom: 8px;
+  display: grid;
+  gap: 8px;
+  width: var(--board-size);
+  margin: 0 auto 12px;
 }
 
-.controls label {
-  margin-right: 8px;
+.control-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.control-row label {
+  font-size: 14px;
+  font-weight: bold;
 }
 
 select,
 input {
-  padding: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 6px 8px;
   border: 1px solid #000000;
   background-color: #ffffff;
   color: #000000;
@@ -35,16 +54,12 @@ input {
 }
 
 .custom-box {
-  display: inline-block;
-  margin-top: 8px;
-}
-
-.custom-box input {
-  width: 64px;
+  display: grid;
+  gap: 8px;
 }
 
 .control-info {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   font-size: 14px;
 }
 
