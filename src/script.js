@@ -1,11 +1,21 @@
 const boardElement = document.getElementById("board");
 const statusText = document.getElementById("status");
-const newGameBtn = document.getElementById("new-game-btn");
+const controlInfo = document.getElementById("control-info");
 const timeSelect = document.getElementById("time-control");
+const customBox = document.getElementById("custom-box");
+const customMinutes = document.getElementById("custom-minutes");
+const customIncrement = document.getElementById("custom-increment");
 const whiteClock = document.getElementById("white-clock");
 const blackClock = document.getElementById("black-clock");
 const whiteBar = document.getElementById("white-bar");
 const blackBar = document.getElementById("black-bar");
+const whiteInfo = document.getElementById("white-info");
+const blackInfo = document.getElementById("black-info");
+const startBtn = document.getElementById("start-btn");
+const resignWhiteBtn = document.getElementById("resign-white-btn");
+const resignBlackBtn = document.getElementById("resign-black-btn");
+const drawBtn = document.getElementById("draw-btn");
+const newGameBtn = document.getElementById("new-game-btn");
 
 const symbols = {
   K: "♚",
@@ -16,18 +26,145 @@ const symbols = {
   P: "♟"
 };
 
+function getCategory(seconds) {
+  if (seconds < 180) return "Bullet";
+  if (seconds <= 600) return "Blitz";
+  return "Rapid";
+}
+
+function simpleControl(label, seconds, increment) {
+  return {
+    category: getCategory(seconds),
+    label: label,
+    stages: [{ moves: 0, seconds: seconds }],
+    increment: increment,
+    incrementFrom: 1,
+    delay: 0
+  };
+}
+
+const presets = {
+  "30s": simpleControl("30 sec", 30, 0),
+  "1-0": simpleControl("1 | 0", 60, 0),
+  "2-1": simpleControl("2 | 1", 120, 1),
+  "3-0": simpleControl("3 | 0", 180, 0),
+  "3-2": simpleControl("3 | 2", 180, 2),
+  "5-0": simpleControl("5 | 0", 300, 0),
+  "5-5": simpleControl("5 | 5", 300, 5),
+  "15-10": simpleControl("15 | 10", 900, 10),
+  "30-0": simpleControl("30 | 0", 1800, 0),
+  "60-0": simpleControl("60 | 0", 3600, 0),
+  "fide": {
+    category: "Classical",
+    label: "FIDE World Championship",
+    stages: [
+      { moves: 40, seconds: 7200 },
+      { moves: 20, seconds: 3600 },
+      { moves: 0, seconds: 900 }
+    ],
+    increment: 30,
+    incrementFrom: 61,
+    delay: 0
+  },
+  "uscf": {
+    category: "Classical",
+    label: "40/2, SD/1",
+    stages: [
+      { moves: 40, seconds: 7200 },
+      { moves: 0, seconds: 3600 }
+    ],
+    increment: 0,
+    incrementFrom: 1,
+    delay: 0
+  },
+  "g60d5": {
+    category: "Classical",
+    label: "G/60 d5",
+    stages: [{ moves: 0, seconds: 3600 }],
+    increment: 0,
+    incrementFrom: 1,
+    delay: 5
+  }
+};
+
 let board;
 let turn;
 let selected;
 let legalMoves;
-let gameOver;
+let gameState = "setup";
 
+let control = null;
 let timeLeft = { w: 0, b: 0 };
-let increment = 0;
-let clockStarted = false;
+let movesMade = { w: 0, b: 0 };
+let delayLeft = 0;
 let lastTick = 0;
 let timerId = null;
-let moveCount = 0;
+
+function buildTimeSelect() {
+  const categories = ["Bullet", "Blitz", "Rapid", "Classical"];
+
+  categories.forEach(function (category) {
+    const group = document.createElement("optgroup");
+    group.label = category;
+
+    Object.keys(presets).forEach(function (key) {
+      if (presets[key].category === category) {
+        const option = document.createElement("option");
+        option.value = key;
+        option.textContent = presets[key].label;
+        group.appendChild(option);
+      }
+    });
+
+    timeSelect.appendChild(group);
+  });
+
+  const custom = document.createElement("option");
+  custom.value = "custom";
+  custom.textContent = "Custom";
+  timeSelect.appendChild(custom);
+
+  timeSelect.value = "5-0";
+}
+
+function prepareControl(raw) {
+  const limits = [];
+  const bonuses = [];
+  let total = 0;
+
+  for (let i = 0; i < raw.stages.length - 1; i++) {
+    total += raw.stages[i].moves;
+    limits.push(total);
+    bonuses.push(raw.stages[i + 1].seconds * 1000);
+  }
+
+  return {
+    category: raw.category,
+    label: raw.label,
+    startTime: raw.stages[0].seconds * 1000,
+    stageLimits: limits,
+    stageBonus: bonuses,
+    increment: raw.increment * 1000,
+    incrementFrom: raw.incrementFrom,
+    delay: raw.delay * 1000
+  };
+}
+
+function readControl() {
+  if (timeSelect.value !== "custom") {
+    return prepareControl(presets[timeSelect.value]);
+  }
+
+  const minutes = Number(customMinutes.value);
+  const increment = Number(customIncrement.value);
+
+  const validMinutes = Number.isFinite(minutes) && minutes >= 0.5 && minutes <= 180;
+  const validIncrement = Number.isInteger(increment) && increment >= 0 && increment <= 180;
+
+  if (!validMinutes || !validIncrement) return null;
+
+  return prepareControl(simpleControl(minutes + " | " + increment, Math.round(minutes * 60), increment));
+}
 
 function createBoard() {
   return [
@@ -180,6 +317,10 @@ function colorName(color) {
   return color === "w" ? "White" : "Black";
 }
 
+function otherColor(color) {
+  return color === "w" ? "b" : "w";
+}
+
 function formatTime(ms) {
   if (ms <= 0) return "0:00.0";
 
@@ -190,22 +331,76 @@ function formatTime(ms) {
   }
 
   const totalSeconds = Math.ceil(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+  const secondsText = (seconds < 10 ? "0" : "") + seconds;
+
+  if (hours > 0) {
+    return hours + ":" + (minutes < 10 ? "0" : "") + minutes + ":" + secondsText;
+  }
+  return minutes + ":" + secondsText;
+}
+
+function playerInfo(color) {
+  if (control === null) return "";
+
+  const moves = movesMade[color];
+  const parts = [];
+  const nextLimit = control.stageLimits.find(limit => moves < limit);
+
+  if (nextLimit !== undefined) {
+    parts.push("Moves " + moves + "/" + nextLimit);
+  }
+  else {
+    parts.push("Moves " + moves);
+  }
+
+  if (control.increment > 0) {
+    const seconds = control.increment / 1000;
+    if (control.incrementFrom > 1) {
+      parts.push("+" + seconds + "s from move " + control.incrementFrom);
+    }
+    else {
+      parts.push("+" + seconds + "s");
+    }
+  }
+
+  if (control.delay > 0) {
+    parts.push("Delay " + control.delay / 1000 + "s");
+  }
+
+  return parts.join(" · ");
 }
 
 function updateClocks() {
+  const playing = gameState === "playing";
+
   whiteClock.textContent = formatTime(timeLeft.w);
   blackClock.textContent = formatTime(timeLeft.b);
 
-  whiteClock.className = "clock" + (timeLeft.w < 10000 ? " low" : "");
-  blackClock.className = "clock" + (timeLeft.b < 10000 ? " low" : "");
+  whiteClock.className = "clock" + (playing && timeLeft.w < 10000 ? " low" : "");
+  blackClock.className = "clock" + (playing && timeLeft.b < 10000 ? " low" : "");
 
-  whiteBar.className = "player-bar bottom" + (!gameOver && turn === "w" ? " active" : "");
-  blackBar.className = "player-bar top" + (!gameOver && turn === "b" ? " active" : "");
+  whiteBar.className = "player-bar bottom" + (playing && turn === "w" ? " active" : "");
+  blackBar.className = "player-bar top" + (playing && turn === "b" ? " active" : "");
 
-  timeSelect.disabled = moveCount > 0 && !gameOver;
+  whiteInfo.textContent = playerInfo("w");
+  blackInfo.textContent = playerInfo("b");
+
+  timeSelect.disabled = playing;
+  customMinutes.disabled = playing;
+  customIncrement.disabled = playing;
+  customBox.hidden = timeSelect.value !== "custom";
+
+  startBtn.hidden = gameState !== "setup";
+  startBtn.disabled = control === null;
+  resignWhiteBtn.hidden = !playing;
+  resignBlackBtn.hidden = !playing;
+  drawBtn.hidden = !playing;
+  newGameBtn.hidden = gameState !== "over";
+
+  controlInfo.textContent = control === null ? "" : control.category + " · " + control.label;
 }
 
 function startClock() {
@@ -223,11 +418,19 @@ function stopClock() {
 }
 
 function checkTime() {
-  if (!clockStarted || gameOver) return false;
+  if (gameState !== "playing") return false;
 
   const now = Date.now();
-  timeLeft[turn] -= now - lastTick;
+  let elapsed = now - lastTick;
   lastTick = now;
+
+  if (delayLeft > 0) {
+    const usedDelay = Math.min(delayLeft, elapsed);
+    delayLeft -= usedDelay;
+    elapsed -= usedDelay;
+  }
+
+  timeLeft[turn] -= elapsed;
 
   if (timeLeft[turn] > 0) {
     updateClocks();
@@ -235,34 +438,37 @@ function checkTime() {
   }
 
   timeLeft[turn] = 0;
-  gameOver = true;
+  const winner = otherColor(turn);
+
+  if (hasMatingMaterial(winner)) {
+    endGame("Time's up! " + colorName(winner) + " wins on time.");
+  }
+  else {
+    endGame("Time's up! Draw (not enough material to checkmate).");
+  }
+
+  render();
+  return true;
+}
+
+function endGame(message) {
+  gameState = "over";
   stopClock();
   selected = null;
   legalMoves = [];
-
-  const winner = turn === "w" ? "b" : "w";
-  if (hasMatingMaterial(winner)) {
-    statusText.textContent = "Time's up! " + colorName(winner) + " wins.";
-  }
-  else {
-    statusText.textContent = "Time's up! Draw (not enough material to checkmate).";
-  }
-
+  statusText.textContent = message;
   updateClocks();
-  render();
-  return true;
 }
 
 function updateStatus() {
   const inCheck = isInCheck(board, turn);
 
   if (!hasAnyLegalMove(turn)) {
-    gameOver = true;
     if (inCheck) {
-      statusText.textContent = "Checkmate! " + colorName(turn === "w" ? "b" : "w") + " wins.";
+      endGame("Checkmate! " + colorName(otherColor(turn)) + " wins.");
     }
     else {
-      statusText.textContent = "Stalemate. It's a draw.";
+      endGame("Stalemate. It's a draw.");
     }
   }
   else if (inCheck) {
@@ -273,13 +479,22 @@ function updateStatus() {
   }
 }
 
+function addBonusTime(color) {
+  const moves = movesMade[color];
+  const stageIndex = control.stageLimits.indexOf(moves);
+
+  if (stageIndex !== -1) {
+    timeLeft[color] += control.stageBonus[stageIndex];
+  }
+
+  if (control.increment > 0 && moves >= control.incrementFrom) {
+    timeLeft[color] += control.increment;
+  }
+}
+
 function movePiece(fromRow, fromCol, toRow, toCol) {
   const piece = board[fromRow][fromCol];
   const mover = turn;
-
-  if (clockStarted) {
-    timeLeft[mover] += increment;
-  }
 
   board[toRow][toCol] = piece;
   board[fromRow][fromCol] = "";
@@ -290,23 +505,20 @@ function movePiece(fromRow, fromCol, toRow, toCol) {
 
   selected = null;
   legalMoves = [];
-  turn = turn === "w" ? "b" : "w";
-  moveCount++;
+
+  movesMade[mover]++;
+  addBonusTime(mover);
+
+  turn = otherColor(turn);
+  delayLeft = control.delay;
+  lastTick = Date.now();
+
   updateStatus();
-
-  if (gameOver) {
-    stopClock();
-  }
-  else if (!clockStarted && mover === "w") {
-    clockStarted = true;
-    startClock();
-  }
-
   updateClocks();
 }
 
 function onSquareClick(row, col) {
-  if (gameOver) return;
+  if (gameState !== "playing") return;
   if (checkTime()) return;
 
   if (selected !== null) {
@@ -369,28 +581,70 @@ function render() {
   }
 }
 
+function resign(color) {
+  if (gameState !== "playing") return;
+  if (checkTime()) return;
+  if (!confirm(colorName(color) + " resigns the game?")) return;
+
+  endGame(colorName(color) + " resigned. " + colorName(otherColor(color)) + " wins.");
+  render();
+}
+
+function offerDraw() {
+  if (gameState !== "playing") return;
+  if (checkTime()) return;
+  if (!confirm("A draw has been offered. Does the other player accept?")) return;
+
+  endGame("Draw by agreement.");
+  render();
+}
+
+function startGame() {
+  if (control === null) return;
+
+  gameState = "playing";
+  timeLeft = { w: control.startTime, b: control.startTime };
+  movesMade = { w: 0, b: 0 };
+  delayLeft = control.delay;
+
+  updateStatus();
+  updateClocks();
+  startClock();
+}
+
 function newGame() {
-  const settings = timeSelect.value.split(",");
-  const startTime = Number(settings[0]) * 1000;
-  increment = Number(settings[1]) * 1000;
-
   stopClock();
-  clockStarted = false;
-  moveCount = 0;
-  timeLeft = { w: startTime, b: startTime };
 
+  control = readControl();
   board = createBoard();
   turn = "w";
   selected = null;
   legalMoves = [];
-  gameOver = false;
+  gameState = "setup";
+  movesMade = { w: 0, b: 0 };
+  delayLeft = 0;
 
-  updateStatus();
+  if (control === null) {
+    timeLeft = { w: 0, b: 0 };
+    statusText.textContent = "Enter 0.5 to 180 minutes and 0 to 180 seconds of increment.";
+  }
+  else {
+    timeLeft = { w: control.startTime, b: control.startTime };
+    statusText.textContent = "Choose a time control, then press Start Game.";
+  }
+
   updateClocks();
   render();
 }
 
+startBtn.addEventListener("click", startGame);
 newGameBtn.addEventListener("click", newGame);
+resignWhiteBtn.addEventListener("click", function () { resign("w"); });
+resignBlackBtn.addEventListener("click", function () { resign("b"); });
+drawBtn.addEventListener("click", offerDraw);
 timeSelect.addEventListener("change", newGame);
+customMinutes.addEventListener("input", newGame);
+customIncrement.addEventListener("input", newGame);
 
+buildTimeSelect();
 newGame();
