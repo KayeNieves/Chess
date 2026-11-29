@@ -10,11 +10,44 @@
   <main class="container">
     <h1>Chess</h1>
 
+    <div class="controls">
+      <label for="time-control">Time control</label>
+      <select id="time-control"></select>
+
+      <span id="custom-box" class="custom-box" hidden>
+        <input type="number" id="custom-minutes" value="10" min="0.5" max="180" step="any"> min
+        <input type="number" id="custom-increment" value="2" min="0" max="180" step="1"> sec
+      </span>
+    </div>
+
+    <p id="control-info" class="control-info"></p>
     <p id="status" class="status"></p>
+
+    <div id="black-bar" class="player-bar top">
+      <div class="player-details">
+        <span class="player-name">Black</span>
+        <span id="black-info" class="player-info"></span>
+      </div>
+      <span id="black-clock" class="clock">5:00</span>
+    </div>
 
     <div id="board" class="board"></div>
 
-    <button id="new-game-btn">New Game</button>
+    <div id="white-bar" class="player-bar bottom">
+      <div class="player-details">
+        <span class="player-name">White</span>
+        <span id="white-info" class="player-info"></span>
+      </div>
+      <span id="white-clock" class="clock">5:00</span>
+    </div>
+
+    <div class="actions">
+      <button id="start-btn">Start Game</button>
+      <button id="resign-white-btn" hidden>White Resigns</button>
+      <button id="draw-btn" hidden>Offer Draw</button>
+      <button id="resign-black-btn" hidden>Black Resigns</button>
+      <button id="new-game-btn" hidden>New Game</button>
+    </div>
   </main>
 
   <script src="script.js"></script>

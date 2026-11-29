@@ -17,11 +17,95 @@ h1 {
   margin-bottom: 16px;
 }
 
+.controls {
+  margin-bottom: 8px;
+}
+
+.controls label {
+  margin-right: 8px;
+}
+
+select,
+input {
+  padding: 6px;
+  border: 1px solid #000000;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 14px;
+}
+
+.custom-box {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.custom-box input {
+  width: 64px;
+}
+
+.control-info {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
 .status {
   min-height: 24px;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   font-size: 18px;
   font-weight: bold;
+}
+
+.player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: var(--board-size);
+  margin: 0 auto;
+  padding: 8px 14px;
+  border: 2px solid #000000;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.player-bar.top {
+  border-bottom: none;
+}
+
+.player-bar.bottom {
+  border-top: none;
+}
+
+.player-bar.active {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.player-name {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.player-info {
+  font-size: 12px;
+}
+
+.clock {
+  font-size: 28px;
+  font-weight: bold;
+  font-family: "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock.low {
+  text-decoration: underline;
 }
 
 .board {
@@ -29,7 +113,7 @@ h1 {
   grid-template-columns: repeat(8, 1fr);
   width: var(--board-size);
   height: var(--board-size);
-  margin: 0 auto 20px;
+  margin: 0 auto;
   border: 2px solid #000000;
 }
 
@@ -86,16 +170,31 @@ h1 {
   background-color: #555555;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
 button {
-  padding: 10px 20px;
+  padding: 10px 16px;
   border: 1px solid #000000;
   background-color: #000000;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
 }
 
 button:hover {
   background-color: #ffffff;
   color: #000000;
+}
+
+button:disabled {
+  background-color: #cccccc;
+  border-color: #cccccc;
+  color: #666666;
+  cursor: not-allowed;
 }
